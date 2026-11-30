@@ -1,11 +1,13 @@
+import json
+import logging
+
+import mocks
+import responses
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
-import logging
-import responses
 from pytest import mark, raises
-import json
-import mocks
+
 from integrations_sdk.server import start_workflow_server
 
 
@@ -377,7 +379,7 @@ def test_save_subscription_trigger_created_rollback():
     mocks.post_subscription(connectionId, subscriptionId, json_data)
     remove_req = mocks.delete_subscription(connectionId, subscriptionId)
 
-    with raises(Exception):
+    with raises(RuntimeError, match="No, not like that"):
         client.post(
             f"connections/{connectionId}/subscriptions/on_created_fail",
             json={

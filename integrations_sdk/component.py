@@ -1,10 +1,12 @@
 from __future__ import annotations
-from dataclasses import dataclass
-from pydantic import BaseModel, field_validator
-import typing
-from typing import Callable, NotRequired, Optional, Type
-import inspect
 
+import inspect
+import typing
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import NotRequired
+
+from pydantic import BaseModel, field_validator
 
 from integrations_sdk.ebbot import Bot, Chat, Company, Message, User
 
@@ -50,9 +52,9 @@ class LLMArgument(typing.TypedDict):
     # properties: typing.Optional[str]
 
 
-LLMArguments = dict[str, LLMArgument] | typing.Union[Type[BaseModel], dict]
+LLMArguments = dict[str, LLMArgument] | type[BaseModel] | dict
 
-ResultType = typing.Union[Type[BaseModel], dict]
+ResultType = type[BaseModel] | dict
 
 
 @dataclass
@@ -67,10 +69,10 @@ FunctionEnv = CompanyEnv
 @dataclass
 class FieldInfo:
     label: str
-    options: Optional[list[tuple[str, str]]] = None
-    translations: Optional[dict[str, FieldInfo]] = None
-    description: Optional[str] = None
-    depends_on: Optional[list[str]] = None
+    options: list[tuple[str, str]] | None = None
+    translations: dict[str, FieldInfo] | None = None
+    description: str | None = None
+    depends_on: list[str] | None = None
 
 
 InfoReturnType = dict[str, FieldInfo]
@@ -88,13 +90,13 @@ class EbbotComponent(BaseModel):
     call: typing.Callable
     env: list[str] = []
     secrets: list[str] = []
-    result: typing.Optional[ResultType] = None
+    result: ResultType | None = None
     errors: list[ResultType] = []
-    info: typing.Optional[InfoCallback] = None
-    displayName: typing.Optional[str] = None
-    docs: typing.Optional[str] = None
-    argumentDocs: typing.Optional[dict[str, str]] = None
-    type: typing.Optional[typing.Literal["workflow", "endeavour"]] = "workflow"
+    info: InfoCallback | None = None
+    displayName: str | None = None
+    docs: str | None = None
+    argumentDocs: dict[str, str] | None = None
+    type: typing.Literal["workflow", "endeavour"] | None = "workflow"
 
     def llm_schema(self):
         properties: dict[str, typing.Any] = {}
@@ -129,7 +131,7 @@ class EbbotComponent(BaseModel):
             },
         }
 
-    def result_schema(self) -> typing.Optional[dict[str, typing.Any]]:
+    def result_schema(self) -> dict[str, typing.Any] | None:
         if not self.result:
             return None
         if isinstance(self.result, type) and issubclass(self.result, BaseModel):
@@ -160,7 +162,7 @@ class EbbotComponent(BaseModel):
         allowed = (
             set(info.data.get("ebbot_arguments", []))
             | set(allowed_llm_arguments)
-            | set(["env"])
+            | {"env"}
         )
         for param in sig.parameters.values():
             if param.name not in allowed:
@@ -206,9 +208,7 @@ class SetTicketCreatedResult(typing.TypedDict):
     value: bool
 
 
-Actions = list[
-    typing.Union[MessageResult, PatchUserResult, StoreResult, SetTicketCreatedResult]
-]
+Actions = list[MessageResult | PatchUserResult | StoreResult | SetTicketCreatedResult]
 
 
 class ToolResult(typing.TypedDict):
@@ -218,19 +218,19 @@ class ToolResult(typing.TypedDict):
 
 def component(
     description: str,
-    ebbot_arguments: list[EbbotArgument] = [],
-    llm_arguments: LLMArguments = {},
-    env: list[str] = [],
-    secrets: list[str] = [],
+    ebbot_arguments: list[EbbotArgument] | None = None,
+    llm_arguments: LLMArguments | None = None,
+    env: list[str] | None = None,
+    secrets: list[str] | None = None,
 ) -> typing.Callable[[typing.Callable[..., ToolResult]], EbbotComponent]:
     def decorator(func: typing.Callable[..., ToolResult]) -> EbbotComponent:
         return EbbotComponent(
             name=func.__name__,
             description=description,
-            ebbot_arguments=ebbot_arguments,
-            llm_arguments=llm_arguments,
-            secrets=secrets,
-            env=env,
+            ebbot_arguments=ebbot_arguments if ebbot_arguments is not None else [],
+            llm_arguments=llm_arguments if llm_arguments is not None else {},
+            secrets=secrets if secrets is not None else [],
+            env=env if env is not None else [],
             call=func,
             type="endeavour",
         )
@@ -241,26 +241,26 @@ def component(
 def workflow_action(
     description: str,
     result: ResultType,
-    errors: list[ResultType] = [],
-    env: list[str] = [],
-    secrets: list[str] = [],
-    arguments: LLMArguments = {},
-    info: typing.Optional[InfoCallback] = None,
-    display_name: typing.Optional[str] = None,
-    docs: typing.Optional[str] = None,
-    argument_docs: typing.Optional[dict[str, str]] = None,
+    errors: list[ResultType] | None = None,
+    env: list[str] | None = None,
+    secrets: list[str] | None = None,
+    arguments: LLMArguments | None = None,
+    info: InfoCallback | None = None,
+    display_name: str | None = None,
+    docs: str | None = None,
+    argument_docs: dict[str, str] | None = None,
 ) -> typing.Callable[[typing.Callable[..., typing.Any]], EbbotComponent]:
     def decorator(func: typing.Callable[..., typing.Any]) -> EbbotComponent:
         return EbbotComponent(
             name=func.__name__,
             description=description,
             ebbot_arguments=[],
-            llm_arguments=arguments,
-            secrets=secrets,
-            env=env,
+            llm_arguments=arguments if arguments is not None else {},
+            secrets=secrets if secrets is not None else [],
+            env=env if env is not None else [],
             call=func,
             result=result,
-            errors=errors,
+            errors=errors if errors is not None else [],
             info=info,
             displayName=display_name,
             docs=docs,

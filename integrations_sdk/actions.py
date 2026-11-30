@@ -1,15 +1,14 @@
 import logging
+from collections.abc import Callable
 from inspect import signature
-from typing import Any, Callable, cast
+from typing import Annotated, Any, cast
 
+import jsonschema
 from fastapi import APIRouter, Body, Depends, FastAPI, HTTPException
 
 from integrations_sdk.component import EbbotComponent, InfoReturnType
-import jsonschema
-
 from integrations_sdk.connection import function_env_from_connection
 from integrations_sdk.workflow import WorkflowStorage
-
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +19,7 @@ def _single_action_endpoints(
     schema = fn.llm_schema()
     json_schema = schema["function"]["parameters"]
 
-    def validate_against_schema(payload: dict = Body()):
+    def validate_against_schema(payload: Annotated[dict, Body()]):
         try:
             jsonschema.validate(payload, json_schema)
         except jsonschema.ValidationError as e:
@@ -33,7 +32,9 @@ def _single_action_endpoints(
             "requestBody": {"content": {"application/json": {"schema": json_schema}}}
         },
     )
-    def action(connection_id: str, payload: dict = Depends(validate_against_schema)):
+    def action(
+        connection_id: str, payload: Annotated[dict, Depends(validate_against_schema)]
+    ):
         logger.debug(
             "Action called: %s for connection %s",
             fn.name,
@@ -66,7 +67,7 @@ def _single_action_endpoints(
 
         @app.post("/connections/{connection_id}/form/" + fn.name)
         def info_with_selected_values(
-            connection_id: str, selected: dict[str, Any] = Body(embed=True)
+            connection_id: str, selected: Annotated[dict[str, Any], Body(embed=True)]
         ):
             return form_info(connection_id, selected)
 

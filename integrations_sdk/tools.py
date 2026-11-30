@@ -1,16 +1,18 @@
 import inspect
-from typing import Any, Optional, TypedDict
+import logging
+from typing import Any, TypedDict
+
 from fastapi import APIRouter, FastAPI
 from pydantic import BaseModel, ValidationInfo, field_validator
-from integrations_sdk.ebbot import Bot, Chat, Company, Message, User
+
 from integrations_sdk.component import (
+    Actions,
     ChatHistory,
     EbbotArgument,
     EbbotComponent,
-    Actions,
     FunctionEnv,
 )
-import logging
+from integrations_sdk.ebbot import Bot, Chat, Company, Message, User
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +38,7 @@ class ComponentResponse(BaseModel):
 
 class ToolCallResult(BaseModel):
     result: Any
-    actions: Optional[Actions] = None
+    actions: Actions | None = None
 
 
 def tool_endpoints(app: FastAPI | APIRouter, fns: dict[str, EbbotComponent]):
@@ -117,15 +119,13 @@ def tool_endpoints(app: FastAPI | APIRouter, fns: dict[str, EbbotComponent]):
         for comp in fns.values():
             components.append(
                 ComponentResponse(
-                    **{
-                        "name": comp.name,
-                        "toolSchema": comp.llm_schema(),
-                        "description": comp.description,
-                        "ebbotArguments": comp.ebbot_arguments,
-                        "env": comp.env,
-                        "secrets": comp.secrets,
-                        "displayName": comp.displayName,
-                    }
+                    name=comp.name,
+                    toolSchema=comp.llm_schema(),
+                    description=comp.description,
+                    ebbotArguments=comp.ebbot_arguments,
+                    env=comp.env,
+                    secrets=comp.secrets,
+                    displayName=comp.displayName,
                 )
             )
         return components

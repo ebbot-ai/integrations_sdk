@@ -21,13 +21,14 @@ class Options(BaseModel):
 class Secrets(BaseModel):
     apiKey: str
 
+
 app = start_workflow_server(
     "fns",
     "http://localhost:9000",
     "engine-api-key",
     Options,
     Secrets,
-    dev_mode=True # Set to true.
+    dev_mode=True,  # Set to true.
 )
 ```
 
@@ -51,15 +52,17 @@ Let's add an [action](/actions.md) by creating the directory `fns`, then create 
 from pydantic import BaseModel, Field
 from integrations_sdk.component import workflow_action
 
+
 class Result(BaseModel):
     result: str
+
 
 @workflow_action(
     description="Hello world",
     result=Result,
     display_name="Say hello",
     docs="How the say_hello action works",
-    arguments={}
+    arguments={},
 )
 def say_hello() -> Result:
     return Result(result=f"Hello world!")

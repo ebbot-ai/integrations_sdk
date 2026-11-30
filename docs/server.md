@@ -19,6 +19,7 @@ class Options(BaseModel):
 class Secrets(BaseModel):
     secret: str
 
+
 app = start_workflow_server(
     "fns",
     "http://localhost:9000",
@@ -59,13 +60,14 @@ class Options(BaseModel):
 class Secrets(BaseModel):
     secret: str
 
+
 app = start_workflow_server(
     "fns",
-    "http://localhost:9000", # can be anything
-    "engine-api-key", # can be anything
+    "http://localhost:9000",  # can be anything
+    "engine-api-key",  # can be anything
     Options,
     Secrets,
-    dev_mode=True # Set to true.
+    dev_mode=True,  # Set to true.
 )
 ```
 
@@ -92,6 +94,7 @@ from pydantic import BaseModel
 from integrations_sdk.server import start_workflow_server
 from os import getenv
 
+
 class Options(BaseModel):
     notSecret: str
 
@@ -99,13 +102,14 @@ class Options(BaseModel):
 class Secrets(BaseModel):
     secret: str
 
+
 app = start_workflow_server(
     "fns",
     getenv("CONNECTION_SERVER_URL"),
     getenv("CONNECTION_SERVER_KEY"),
     Options,
     Secrets,
-    dev_mode=False
+    dev_mode=False,
 )
 ```
 

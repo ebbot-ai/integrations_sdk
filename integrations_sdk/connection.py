@@ -1,12 +1,14 @@
-from typing import Annotated, Any, Callable, Optional, Type
+from collections.abc import Callable
+from typing import Annotated, Any
+
 from fastapi import APIRouter, FastAPI, HTTPException
 from pydantic import BaseModel, ValidationError, model_validator
+
 from integrations_sdk.component import FunctionEnv
 from integrations_sdk.errors import SafeValidationError
 from integrations_sdk.workflow import Connection, WorkflowStorage
 
-
-OptionsType = Optional[BaseModel]
+OptionsType = BaseModel | None
 
 
 class EmptyOptions(BaseModel):
@@ -21,10 +23,10 @@ PostInstallInstructionsCallback = Callable[[Connection, GetPostInstallEnvFn], st
 def connection_endpoints(
     app: FastAPI | APIRouter,
     storage: WorkflowStorage,
-    optionsType: Optional[Type[BaseModel]] = EmptyOptions,
-    secretsType: Optional[Type[BaseModel]] = EmptyOptions,
-    validator: Optional[ConnectionValidator] = None,
-    post_install_instructions: Optional[PostInstallInstructionsCallback] = None,
+    optionsType: type[BaseModel] | None = EmptyOptions,
+    secretsType: type[BaseModel] | None = EmptyOptions,
+    validator: ConnectionValidator | None = None,
+    post_install_instructions: PostInstallInstructionsCallback | None = None,
 ):
     class ServerConnection(BaseModel):
         secrets: Annotated[BaseModel, secretsType]
@@ -41,7 +43,7 @@ def connection_endpoints(
         wfServerId: str
         createdAt: str
         updatedAt: str
-        postInstallInstructions: Optional[str] = None
+        postInstallInstructions: str | None = None
 
     class GetResultConnection(BaseModel):
         id: str
@@ -49,7 +51,7 @@ def connection_endpoints(
         options: Annotated[BaseModel, optionsType]
         createdAt: str
         updatedAt: str
-        postInstallInstructions: Optional[str] = None
+        postInstallInstructions: str | None = None
 
     def build_result(connection: Connection) -> ResultConnection:
         data = connection.model_dump()

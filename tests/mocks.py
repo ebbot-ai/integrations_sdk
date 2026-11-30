@@ -1,5 +1,6 @@
+from datetime import UTC, datetime
 from uuid import uuid4
-from datetime import datetime, timezone
+
 import responses
 
 default_json_body = {
@@ -17,7 +18,7 @@ wf_server_id = id()
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
 def post_connection(id: str, json_body=default_json_body):

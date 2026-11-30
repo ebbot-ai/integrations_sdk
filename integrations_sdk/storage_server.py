@@ -1,17 +1,22 @@
-from typing import TypeVar, override
 from dataclasses import dataclass
-from typing import Type
+from typing import override
+
+import requests
 from fastapi import HTTPException
 from pydantic import BaseModel
-import requests
+
 from integrations_sdk.workflow import (
     Connection,
     NewSubscription,
     Subscription,
+    SubscriptionResult,
     Vars,
     WorkflowStorage,
-    SubscriptionResult,
 )
+
+
+class StorageServerError(Exception):
+    """Unexpected response from the workflow storage server."""
 
 
 @dataclass
@@ -75,7 +80,7 @@ class StorageServerWorkflowStorage(WorkflowStorage):
         if result.status_code == 404:
             raise HTTPException(status_code=result.status_code, detail="not found")
         if result.status_code > 300:
-            raise Exception(f"Error code: {result.status_code}")
+            raise StorageServerError(f"Error code: {result.status_code}")
 
     @override
     def update_subscription(self, subscription: Subscription) -> Subscription:
@@ -131,12 +136,9 @@ def request_headers(auth_key: str) -> dict:
     return {"Authorization": f"Bearer {auth_key}"}
 
 
-T = TypeVar("T", bound=BaseModel)
-
-
-def _response_handler(result: requests.Response, Model: Type[T]) -> T:
+def _response_handler[T: BaseModel](result: requests.Response, Model: type[T]) -> T:
     if result.status_code < 300:
         return Model(**result.json())
     if result.status_code == 404:
         raise HTTPException(status_code=result.status_code, detail="not found")
-    raise Exception(f"Error code: {result.status_code}")
+    raise StorageServerError(f"Error code: {result.status_code}")
