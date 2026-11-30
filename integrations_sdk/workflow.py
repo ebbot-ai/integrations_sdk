@@ -1,8 +1,8 @@
-from typing import Any, Literal, Optional, Protocol
+from typing import Any, Literal, Protocol
+
 from pydantic import BaseModel
 
-
-Vars = Optional[dict[str, Any]]
+Vars = dict[str, Any] | None
 
 
 class Connection(BaseModel):
@@ -23,8 +23,8 @@ class Callback(BaseModel):
 class NewSubscription(BaseModel):
     callback: Callback
     name: str
-    options: Optional[dict[str, Any]] = None
-    secrets: Optional[dict[str, Any]] = None
+    options: dict[str, Any] | None = None
+    secrets: dict[str, Any] | None = None
 
 
 class Subscription(NewSubscription):
@@ -55,7 +55,7 @@ class WorkflowStorage(Protocol):
     def update_subscription(self, subscription: Subscription) -> Subscription: ...
 
     def get_subscriptions(
-        self, limit: int = 1000, offset: int = 0, name: Optional[str] = None
+        self, limit: int = 1000, offset: int = 0, name: str | None = None
     ) -> SubscriptionResult: ...
 
     def get_connection_subscriptions(
@@ -63,5 +63,5 @@ class WorkflowStorage(Protocol):
         connectionId: str,
         limit: int = 1000,
         offset: int = 0,
-        name: Optional[str] = None,
+        name: str | None = None,
     ) -> SubscriptionResult: ...

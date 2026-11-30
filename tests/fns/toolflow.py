@@ -1,17 +1,19 @@
 from typing import Any, Literal
+
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
+
 from integrations_sdk.component import (
+    FieldInfo,
     FunctionEnv,
     workflow_action,
-    FieldInfo,
 )
 from integrations_sdk.triggers import (
-    TriggerMetadata,
     GetEnvFn,
     GetSubscriptionsByNameFn,
     GetSubscriptionsFn,
     TriggerEvents,
+    TriggerMetadata,
     with_triggers,
     workflow_trigger,
 )
@@ -272,7 +274,7 @@ def on_created(dispatch, app: FastAPI, events: TriggerEvents):
 )
 def on_created_fail(dispatch, app: FastAPI, events: TriggerEvents):
     def call_me_on_created(subscription: Subscription):
-        raise Exception("No, not like that")
+        raise RuntimeError("No, not like that")
 
     events.on_created(call_me_on_created)
 

@@ -1,11 +1,7 @@
 from typing import (
-    Optional,
-    Type,
-    TypedDict,
-    Literal,
-    List,
-    Dict,
     Any,
+    Literal,
+    TypedDict,
 )
 
 from pydantic import BaseModel
@@ -13,8 +9,8 @@ from pydantic import BaseModel
 from integrations_sdk.component import EbbotComponent
 from integrations_sdk.triggers import Callback, Trigger
 
-JSONSchema = Dict[str, Any]
-ActionErrorSchema = Dict[str, Any]
+JSONSchema = dict[str, Any]
+ActionErrorSchema = dict[str, Any]
 
 
 class CallFunction(TypedDict):
@@ -30,8 +26,8 @@ class CallSchema(TypedDict):
 
 class ActionSchema(TypedDict, total=False):
     call: CallSchema
-    result: Optional[JSONSchema]
-    errors: List[ActionErrorSchema]
+    result: JSONSchema | None
+    errors: list[ActionErrorSchema]
 
 
 class ActionDefinition(TypedDict, total=False):
@@ -39,9 +35,9 @@ class ActionDefinition(TypedDict, total=False):
     name: str
     description: str
     schema: ActionSchema
-    displayName: Optional[str]
-    docs: Optional[str]
-    argumentDocs: Optional[Dict[str, str]]
+    displayName: str | None
+    docs: str | None
+    argumentDocs: dict[str, str] | None
 
 
 class TriggerDefinition(TypedDict):
@@ -50,35 +46,35 @@ class TriggerDefinition(TypedDict):
     description: str
     schema: JSONSchema
     subscriptionSchema: JSONSchema
-    installInstructions: Optional[str]
-    docs: Optional[str]
+    installInstructions: str | None
+    docs: str | None
 
 
 class Manifest(TypedDict):
     triggers: list[TriggerDefinition]
     actions: list[ActionDefinition]
-    connection: Optional[JSONSchema]
-    installInstructions: Optional[str]
-    apiRateLimitInfo: Optional[str]
-    requiredPermissions: Optional[str]
-    docs: Optional[str]
-    email: Optional[str]
-    author: Optional[str]
-    url: Optional[str]
+    connection: JSONSchema | None
+    installInstructions: str | None
+    apiRateLimitInfo: str | None
+    requiredPermissions: str | None
+    docs: str | None
+    email: str | None
+    author: str | None
+    url: str | None
 
 
 def create_manifest(
     components: list[EbbotComponent],
     triggers: list[Trigger],
-    optionsType: Optional[Type[BaseModel]] = None,
-    secretsType: Optional[Type[BaseModel]] = None,
-    installInstructions: Optional[str] = None,
-    apiRateLimitInfo: Optional[str] = None,
-    requiredPermissions: Optional[str] = None,
-    docs: Optional[str] = None,
-    email: Optional[str] = None,
-    author: Optional[str] = None,
-    url: Optional[str] = None,
+    optionsType: type[BaseModel] | None = None,
+    secretsType: type[BaseModel] | None = None,
+    installInstructions: str | None = None,
+    apiRateLimitInfo: str | None = None,
+    requiredPermissions: str | None = None,
+    docs: str | None = None,
+    email: str | None = None,
+    author: str | None = None,
+    url: str | None = None,
 ) -> Manifest:
     return Manifest(
         triggers=trigger_definitions(triggers),
@@ -106,8 +102,8 @@ def subscription_schema(triggers: list[Trigger]):
 
 
 def connection_schema(
-    optionsType: Optional[Type[BaseModel]] = None,
-    secretsType: Optional[Type[BaseModel]] = None,
+    optionsType: type[BaseModel] | None = None,
+    secretsType: type[BaseModel] | None = None,
 ):
     schema = _schema_base()
     schema["properties"]["options"] = (
@@ -201,7 +197,7 @@ def _schema_base():
     return {"type": "object", "properties": {}, "required": []}
 
 
-def _normalized_model_schema(model: Type[BaseModel]) -> JSONSchema:
+def _normalized_model_schema(model: type[BaseModel]) -> JSONSchema:
     return _normalize_json_schema(model.model_json_schema())
 
 

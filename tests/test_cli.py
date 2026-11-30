@@ -1,14 +1,16 @@
 import os
-import pytest
-from integrations_sdk.cli import (
-    create_secret,
-    create_env,
-    set_debug,
-    set_persona,
-    set_mcp_servers,
-    set_endeavour_servers,
-)
 from unittest.mock import patch
+
+import pytest
+
+from integrations_sdk.cli import (
+    create_env,
+    create_secret,
+    set_debug,
+    set_endeavour_servers,
+    set_mcp_servers,
+    set_persona,
+)
 
 
 def test_missing_challenger_url():

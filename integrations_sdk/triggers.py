@@ -1,11 +1,14 @@
-from dataclasses import dataclass, asdict
-from inspect import signature
 import logging
-from typing import Annotated, Callable, Optional, Union, Type, Any, Generator
+from collections.abc import Callable, Generator
+from dataclasses import asdict, dataclass
+from functools import partial
+from inspect import signature
+from typing import Annotated, Any
+from uuid import uuid4
+
 from fastapi import APIRouter, FastAPI, HTTPException
 from pydantic import BaseModel, ValidationError, field_validator
 from requests import request
-from uuid import uuid4
 
 from integrations_sdk.component import FunctionEnv
 from integrations_sdk.connection import (
@@ -23,19 +26,19 @@ from integrations_sdk.workflow import (
 
 logger = logging.getLogger(__name__)
 
-SchemaType = Union[Type[BaseModel], dict]
+SchemaType = type[BaseModel] | dict
 GetEnvFn = Callable[[str], FunctionEnv]
 GetTriggersEnvFn = Callable[[str, str], FunctionEnv]
-GetSubscriptionsFn = Callable[[], Generator[Subscription, None, None]]
-GetSubscriptionsByNameFn = Callable[[str], Generator[Subscription, None, None]]
+GetSubscriptionsFn = Callable[[], Generator[Subscription]]
+GetSubscriptionsByNameFn = Callable[[str], Generator[Subscription]]
 ListenerCallback = Callable[[Subscription], Subscription]
 GetPostInstallEnvFn = Callable[[], FunctionEnv]
 PostInstallInstructionsCallback = Callable[[Subscription, GetPostInstallEnvFn], str]
 
 
 class TriggerEvents(BaseModel):
-    created_listener: Optional[ListenerCallback] = None
-    removed_listener: Optional[ListenerCallback] = None
+    created_listener: ListenerCallback | None = None
+    removed_listener: ListenerCallback | None = None
 
     def on_created(self, fn: ListenerCallback):
         self.created_listener = fn
@@ -51,18 +54,18 @@ class Trigger(BaseModel):
     call: Callable
     env: list[str] = []
     secrets: list[str] = []
-    triggerOptionsType: Optional[Type[BaseModel]] = None
-    triggerSecretsType: Optional[Type[BaseModel]] = None
-    installInstructions: Optional[str] = None
-    postInstallInstructions: Optional[PostInstallInstructionsCallback] = None
-    docs: Optional[str] = None
+    triggerOptionsType: type[BaseModel] | None = None
+    triggerSecretsType: type[BaseModel] | None = None
+    installInstructions: str | None = None
+    postInstallInstructions: PostInstallInstructionsCallback | None = None
+    docs: str | None = None
     events: TriggerEvents = TriggerEvents()
 
     @field_validator("call", mode="after")
     @classmethod
     def check_callable_arguments(cls, value: Callable, info):
         sig = signature(value)
-        allowed = set(["getEnv", "app", "dispatch", "events", "getSubscriptions"])
+        allowed = {"getEnv", "app", "dispatch", "events", "getSubscriptions"}
 
         for param in sig.parameters.values():
             if param.name not in allowed:
@@ -87,21 +90,21 @@ def with_triggers(triggers: list[str]):
 def workflow_trigger(
     description: str,
     result: SchemaType,
-    connectionEnv: list[str] = [],
-    connectionSecrets: list[str] = [],
-    triggerOptions: Optional[Type[BaseModel]] = EmptyOptions,
-    triggerSecrets: Optional[Type[BaseModel]] = EmptyOptions,
-    installInstructions: Optional[str] = None,
-    postInstallInstructions: Optional[PostInstallInstructionsCallback] = None,
-    docs: Optional[str] = None,
+    connectionEnv: list[str] | None = None,
+    connectionSecrets: list[str] | None = None,
+    triggerOptions: type[BaseModel] | None = EmptyOptions,
+    triggerSecrets: type[BaseModel] | None = EmptyOptions,
+    installInstructions: str | None = None,
+    postInstallInstructions: PostInstallInstructionsCallback | None = None,
+    docs: str | None = None,
 ):
     def decorator(func: Callable) -> Trigger:
         return Trigger(
             name=func.__name__,
             description=description,
             result=result,
-            env=connectionEnv,
-            secrets=connectionSecrets,
+            env=connectionEnv if connectionEnv is not None else [],
+            secrets=connectionSecrets if connectionSecrets is not None else [],
             call=func,
             triggerOptionsType=triggerOptions,
             triggerSecretsType=triggerSecrets,
@@ -147,14 +150,14 @@ def subscription_endpoint(
                     saved_subscription
                 )
                 return storage.update_subscription(updated_subscription)
-            except Exception as e:
+            except Exception:
                 storage.remove_subscription(connection_id, saved_subscription.id)
-                raise e
+                raise
         return saved_subscription
 
 
 class SubscriptionData(BaseModel):
-    options: Optional[dict[str, Any]] = None
+    options: dict[str, Any] | None = None
 
 
 class SubscriptionInfo(Subscription):
@@ -169,13 +172,13 @@ class SubscriptionInfoResult(BaseModel):
 
 class TriggerMetadata(BaseModel):
     referenceId: str
-    data: Optional[dict[str, Any]] = None
+    data: dict[str, Any] | None = None
 
 
 def subscription_endpoints(
     app: FastAPI | APIRouter, storage: WorkflowStorage, triggers: dict[str, Trigger]
 ):
-    for _, trigger in triggers.items():
+    for trigger in triggers.values():
         subscription_endpoint(app, storage, trigger)
 
     @app.get("/connections/{connectionId}/subscriptions")
@@ -197,12 +200,10 @@ def subscription_endpoints(
                     data=SubscriptionData(options=subscription.options),
                 )
 
-                def get_sub_env():
-                    return _get_env(storage, trigger, subscription.id)
-
                 trigger = triggers[subscription.name]
                 if trigger.postInstallInstructions:
                     cb = trigger.postInstallInstructions
+                    get_sub_env = partial(_get_env, storage, trigger, subscription.id)
                     info.postInstallInstructions = cb(subscription, get_sub_env)
                 filtered.append(info)
         return SubscriptionInfoResult(total=subscriptions.total, data=filtered)
@@ -236,16 +237,13 @@ def subscription_endpoints(
         return info
 
 
-def get_subscriptions(
-    storage: WorkflowStorage, name: Optional[str] = None, per_page=1000
-):
+def get_subscriptions(storage: WorkflowStorage, name: str | None = None, per_page=1000):
     total = per_page
     fetched = 0
     while total > fetched:
         subscriptions = storage.get_subscriptions(1000, fetched, name)
         total = subscriptions.total
-        for subscription in subscriptions.data:
-            yield subscription
+        yield from subscriptions.data
         fetched += total
 
 
@@ -256,7 +254,7 @@ class TriggerData:
     connectionId: str
     subscriptionId: str
     payload: dict
-    metadata: Optional[dict[str, Any]] = None
+    metadata: dict[str, Any] | None = None
 
 
 def _get_env(storage: WorkflowStorage, trigger: Trigger, subscription_id: str):
@@ -371,7 +369,7 @@ def activate_triggers_handler(
 ):
     sig = signature(triggers_handler.call)
     for name in triggers_handler.triggers:
-        if name not in triggers.keys():
+        if name not in triggers:
             raise InvalidTriggerException(name)
 
     extra_args: dict[str, Any] = {}

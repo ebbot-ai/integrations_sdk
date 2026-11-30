@@ -1,6 +1,7 @@
+from dataclasses import asdict
+
 from integrations_sdk.component import ToolResult, component
 from integrations_sdk.ebbot import User
-from dataclasses import asdict
 
 
 @component(

@@ -26,8 +26,10 @@ class Result(BaseModel):
 class HelloError(BaseModel):
     message: str
 
+
 class HelloArguments(BaseModel):
     name: str
+
 
 @workflow_action(
     description="Say hello.",
@@ -65,8 +67,10 @@ values in `env` and `secrets`, and accept a `FunctionEnv` parameter in the funct
 ```python
 from integrations_sdk.component import FunctionEnv, workflow_action
 
+
 class SecretArguments(BaseModel):
     password: str
+
 
 @workflow_action(
     description="Say hello with secrets and env",
@@ -103,8 +107,10 @@ def info(env: FunctionEnv) -> dict:
         )
     }
 
+
 class WordArguments(BaseModel):
     word: str
+
 
 @workflow_action(
     description="Say one of the selected words",

@@ -1,9 +1,8 @@
-import logging
 import importlib
+import logging
 import pkgutil
 from types import ModuleType
-import typing
-from typing import Optional, Protocol, Type, TypeVar
+from typing import Protocol
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel
@@ -44,10 +43,7 @@ class ComponentCall(BaseModel):
     kwargs: dict
 
 
-T = TypeVar("T", bound=HasName)
-
-
-def list_funcs_in_module(mod: ModuleType, cls_type: Type[T]) -> list[T]:
+def list_funcs_in_module[T: HasName](mod: ModuleType, cls_type: type[T]) -> list[T]:
     """Return all items of the given type defined in this module."""
     funcs: list[T] = []
     for obj in vars(mod).values():
@@ -56,7 +52,7 @@ def list_funcs_in_module(mod: ModuleType, cls_type: Type[T]) -> list[T]:
     return funcs
 
 
-def _walk_package(package_name: str, type: Type[T]) -> dict[str, T]:
+def _walk_package[T: HasName](package_name: str, type: type[T]) -> dict[str, T]:
     """
     Walk the package and its subpackages, import each module,
     and collect function and method names.
@@ -148,20 +144,20 @@ def start_workflow_server(
     path: str,
     storage_server_url: str,
     storage_server_key: str,
-    options: typing.Optional[typing.Type[BaseModel]] = EmptyOptions,
-    secrets: typing.Optional[typing.Type[BaseModel]] = EmptyOptions,
+    options: type[BaseModel] | None = EmptyOptions,
+    secrets: type[BaseModel] | None = EmptyOptions,
     title="Challenger SDK Workflow server",
     dev_mode: bool = False,
-    install_instructions: Optional[str] = None,
-    api_rate_limit_info: Optional[str] = None,
-    required_permissions: Optional[str] = None,
-    validator: Optional[ConnectionValidator] = None,
-    post_install_instructions: Optional[PostInstallInstructionsCallback] = None,
-    auth_token: Optional[str] = None,
-    docs: Optional[str] = None,
-    email: Optional[str] = None,
-    author: Optional[str] = None,
-    url: Optional[str] = None,
+    install_instructions: str | None = None,
+    api_rate_limit_info: str | None = None,
+    required_permissions: str | None = None,
+    validator: ConnectionValidator | None = None,
+    post_install_instructions: PostInstallInstructionsCallback | None = None,
+    auth_token: str | None = None,
+    docs: str | None = None,
+    email: str | None = None,
+    author: str | None = None,
+    url: str | None = None,
 ):
     """Create a workflow app with optional bearer authentication for SDK endpoints.
 

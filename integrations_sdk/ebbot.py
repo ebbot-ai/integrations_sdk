@@ -1,5 +1,6 @@
-from pydantic.dataclasses import dataclass
 import typing
+
+from pydantic.dataclasses import dataclass
 
 
 @dataclass
@@ -26,12 +27,10 @@ class ToolCall:
 class ToolCallsMessageData:
     type: typing.Literal["tool_calls"]
     toolCalls: list[ToolCall]
-    text: typing.Optional[str] = None
+    text: str | None = None
 
 
-MessageData = typing.Union[
-    TextMessageData, ToolResponseMessageData, ToolCallsMessageData
-]
+MessageData = TextMessageData | ToolResponseMessageData | ToolCallsMessageData
 
 MessageAuthor = typing.Literal["bot", "visitor", "system"]
 
@@ -49,9 +48,9 @@ class Message:
 @dataclass
 class User:
     id: str
-    email: typing.Optional[str] = None
-    firstName: typing.Optional[str] = None
-    lastName: typing.Optional[str] = None
+    email: str | None = None
+    firstName: str | None = None
+    lastName: str | None = None
 
 
 @dataclass
@@ -63,7 +62,7 @@ class Bot:
 
 
 class ChatMetadata(typing.TypedDict):
-    ticketCreated: typing.Optional[bool]
+    ticketCreated: bool | None
 
 
 @dataclass

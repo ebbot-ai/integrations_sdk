@@ -146,7 +146,9 @@ from integrations_sdk.triggers import GetEnvFn, GetSubscriptionsByNameFn, with_t
 
 
 @with_triggers(["hook_trigger", "hook_trigger_own_env_secret"])
-def triggers(dispatch, getEnv: GetEnvFn, app, getSubscriptions: GetSubscriptionsByNameFn):
+def triggers(
+    dispatch, getEnv: GetEnvFn, app, getSubscriptions: GetSubscriptionsByNameFn
+):
     class Payload(BaseModel):
         type: Literal["hook_trigger", "hook_trigger_secret"]
         messageId: str

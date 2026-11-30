@@ -1,5 +1,5 @@
-import sqlite3
 import json
+import sqlite3
 from datetime import datetime
 from typing import override
 from uuid import uuid4
@@ -8,11 +8,11 @@ from fastapi import HTTPException
 
 from integrations_sdk.workflow import (
     Connection,
-    Vars,
-    WorkflowStorage,
     NewSubscription,
     Subscription,
     SubscriptionResult,
+    Vars,
+    WorkflowStorage,
 )
 
 

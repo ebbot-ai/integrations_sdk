@@ -1,6 +1,7 @@
+from fastapi.testclient import TestClient
+
 from integrations_sdk.ebbot import User
 from integrations_sdk.server import start_server
-from fastapi.testclient import TestClient
 
 app = start_server("fns")
 
